@@ -9,12 +9,44 @@ let
       hash = "sha256-3UNs6Lvp5JwCzoqJUmOKxvI6VAbU5mbyJz75fYEzNEI=";
     };
     cargoHash = "sha256-8K5UuOrCkz+mKjE2C4khIx9Y1VoYbwciGnEcAeFxKOk=";
+    meta.mainProgram = pname;
   };
-  # set .tmux.conf's DEP_PREFIX to a directory we'll populate below with all dependencies...
+
+  tmux-deps =
+    let
+      linkDep = pkg: exe: "ln -s ${pkgs.lib.getExe' pkg exe} $out/${exe}";
+    in
+    pkgs.runCommand "tmux-deps" { } ''
+      mkdir -p $out/
+      ${linkDep pkgs.fzf "fzf"}
+      ${linkDep pkgs.bat "bat"}
+      ${linkDep pkgs.xsel "xsel"}
+      ${linkDep pkgs.xclip "xclip"}
+      ${linkDep pidtree_mon "pidtree_mon"}
+      ${linkDep pkgs.ncurses "tput"}
+      ${linkDep pkgs.colorized-logs "ansi2txt"}
+      ${linkDep pkgs.unixtools.script "script"}
+      ${linkDep pkgs.timg "timg"}
+    '';
+
+  replaceTmuxVars =
+    vars:
+    let
+      from = pkgs.lib.mapAttrsToList (k: v: ''%hidden ${k}="${v.from}"'') vars;
+      to = pkgs.lib.mapAttrsToList (k: v: ''%hidden ${k}="${v.to}"'') vars;
+    in
+    builtins.replaceStrings from to;
   tmux-conf-input = builtins.readFile ./tmux.conf;
-  tmux-conf =
-    builtins.replaceStrings [ ''%hidden DEP_PREFIX=""'' ] [ ''%hidden DEP_PREFIX="~/.tmux/deps/"'' ]
-      tmux-conf-input;
+  tmux-conf = replaceTmuxVars {
+    DEP_PREFIX = {
+      from = "";
+      to = "${tmux-deps}/";
+    };
+    BIN = {
+      from = "~/.tmux/bin";
+      to = ./tmux/bin;
+    };
+  } tmux-conf-input;
 in
 {
   config.home.packages = [
@@ -22,20 +54,5 @@ in
   ];
 
   config.home.file.".tmux.conf".text = tmux-conf;
-
-  config.home.file.".tmux/bin".source = ./tmux/bin;
   config.home.file.".tmux/conf.d".source = ./tmux/conf.d;
-
-  # ... dependencies of the tmux config:
-  config.home.file = {
-    ".tmux/deps/fzf".source = "${pkgs.fzf}/bin/fzf";
-    ".tmux/deps/bat".source = "${pkgs.bat}/bin/bat";
-    ".tmux/deps/xsel".source = "${pkgs.xsel}/bin/xsel";
-    ".tmux/deps/xclip".source = "${pkgs.xclip}/bin/xclip";
-    ".tmux/deps/pidtree_mon".source = "${pidtree_mon}/bin/pidtree_mon";
-    ".tmux/deps/tput".source = "${pkgs.ncurses}/bin/tput";
-    ".tmux/deps/ansi2txt".source = "${pkgs.colorized-logs}/bin/ansi2txt";
-    ".tmux/deps/script".source = "${pkgs.unixtools.script}/bin/script";
-    ".tmux/deps/timg".source = "${pkgs.timg}/bin/timg";
-  };
 }
