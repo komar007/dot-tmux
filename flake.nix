@@ -23,6 +23,8 @@
         treefmtEval = inputs.treefmt-nix.lib.evalModule pkgs ./treefmt.nix;
       in
       rec {
+        packages.tmux = tmux;
+
         # My tmux configuration: this enables tmux + populates ~/.tmux.conf and ~/.tmux/
         homeManagerModules.tmux =
           args:

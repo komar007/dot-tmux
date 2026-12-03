@@ -1,5 +1,10 @@
 # Home-manager module with tmux & my personal configuration & the configuration's dependencies
-{ pkgs, tmux, ... }:
+{
+  config,
+  pkgs,
+  tmux,
+  ...
+}:
 let
   pidtree_mon = pkgs.rustPlatform.buildRustPackage rec {
     pname = "pidtree_mon";
@@ -49,8 +54,15 @@ let
   } tmux-conf-input;
 in
 {
+  options.dot-tmux = {
+    program = pkgs.lib.mkOption {
+      type = pkgs.lib.types.package;
+      default = tmux;
+    };
+  };
+
   config.home.packages = [
-    tmux
+    config.dot-tmux.program
   ];
 
   config.home.file.".tmux.conf".text = tmux-conf;
