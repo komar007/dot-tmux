@@ -51,6 +51,15 @@ let
       from = "~/.tmux/bin";
       to = ./tmux/bin;
     };
+    OPEN_URL = {
+      from = "xdg-open";
+      to = pkgs.lib.getExe (
+        pkgs.writeShellApplication {
+          name = "open-url";
+          text = ''${config.dot-tmux.open-url} "$@"'';
+        }
+      );
+    };
   } tmux-conf-input;
 in
 {
@@ -58,6 +67,10 @@ in
     program = pkgs.lib.mkOption {
       type = pkgs.lib.types.package;
       default = tmux;
+    };
+    open-url = pkgs.lib.mkOption {
+      type = pkgs.lib.types.str;
+      default = "xdg-open";
     };
   };
 
